@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import Calculator from './Calculator';
 
 function TripDetail({ trip, onUpdateTrip, onBack }) {
     const [numPeopleInput, setNumPeopleInput] = useState(trip.people.length || '');
@@ -9,6 +10,8 @@ function TripDetail({ trip, onUpdateTrip, onBack }) {
     const [editingTransactionId, setEditingTransactionId] = useState(null);
     const [editingPersonId, setEditingPersonId] = useState(null);
     const [tempName, setTempName] = useState('');
+    const [showCalculator, setShowCalculator] = useState(false);
+    const [calcTarget, setCalcTarget] = useState({ type: 'amount', id: null });
 
     // New states for "Who Left" flow
     const [isSelectingLeavers, setIsSelectingLeavers] = useState(false);
@@ -484,10 +487,20 @@ function TripDetail({ trip, onUpdateTrip, onBack }) {
             {/* Expense Modal */}
             {showExpenseModal && (
                 <div className="modal-overlay">
-                    <div className="modal-content animate-fade-in" style={{ maxWidth: '700px', maxHeight: '95vh', overflowY: 'auto' }}>
-                        <h2 style={{ marginBottom: '2rem', color: 'var(--text-primary)' }}>{editingTransactionId ? 'Edit' : 'Add'} Expense</h2>
+                    <div className="modal-content animate-fade-in" style={{ maxWidth: '700px', maxHeight: '95vh', overflowY: 'auto', position: 'relative' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
+                            <h2 style={{ margin: 0, color: 'var(--text-primary)' }}>{editingTransactionId ? 'Edit' : 'Add'} Expense</h2>
+                            <button
+                                type="button"
+                                className="btn"
+                                onClick={() => setShowCalculator(true)}
+                                style={{ background: '#e6912c', color: 'white', display: 'flex', alignItems: 'center', gap: '8px' }}
+                            >
+                                <span style={{ fontSize: '1.2rem' }}>🧮</span>
+                            </button>
+                        </div>
                         <form onSubmit={handleSaveTransaction}>
-                            <div className="form-group"><label className="label">Amount (Rs)</label><input required type="number" step="0.01" className="input" value={currentTransaction.amount} onChange={(e) => setCurrentTransaction({ ...currentTransaction, amount: e.target.value })} /></div>
+                            <div className="form-group"><label className="label">Amount (Rs)</label><input required type="number" step="0.01" className="input" value={currentTransaction.amount} onFocus={() => setCalcTarget({ type: 'amount', id: null })} onChange={(e) => setCurrentTransaction({ ...currentTransaction, amount: e.target.value })} /></div>
                             <div className="form-group"><label className="label">Expenditure Description</label><input required className="input" value={currentTransaction.desc} onChange={(e) => setCurrentTransaction({ ...currentTransaction, desc: e.target.value })} placeholder="Shared Dinner, etc." /></div>
                             <div className="form-group"><label className="label">Who Paid? (Contribution)</label>
                                 <div className="card" style={{ background: '#f9f9f9', padding: '1rem', border: '1px solid #ddd' }}>
@@ -495,7 +508,7 @@ function TripDetail({ trip, onUpdateTrip, onBack }) {
                                         {people.filter(p => !p.isPaused).map(p => (
                                             <div key={p.id} style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
                                                 <span className="avatar-name" style={{ fontSize: '0.75rem' }}>{p.name}</span>
-                                                <input type="number" step="0.01" className="input" style={{ padding: '0.4rem' }} value={currentTransaction.payments[p.id] || ''} onChange={(e) => setCurrentTransaction({ ...currentTransaction, payments: { ...currentTransaction.payments, [p.id]: e.target.value } })} />
+                                                <input type="number" step="0.01" className="input" style={{ padding: '0.4rem' }} value={currentTransaction.payments[p.id] || ''} onFocus={() => setCalcTarget({ type: 'payment', id: p.id })} onChange={(e) => setCurrentTransaction({ ...currentTransaction, payments: { ...currentTransaction.payments, [p.id]: e.target.value } })} />
                                             </div>
                                         ))}
                                     </div>
@@ -522,7 +535,7 @@ function TripDetail({ trip, onUpdateTrip, onBack }) {
                                     {people.filter(p => currentTransaction.participants.includes(p.id)).map(p => (
                                         <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '0.8rem' }}>
                                             <span style={{ flex: 1, fontSize: '0.9rem' }}>{p.name}</span>
-                                            <input className="input" style={{ width: '120px', padding: '0.4rem' }} type="number" placeholder="Share" value={currentTransaction.individualSplits[p.id] || ''} onChange={(e) => setCurrentTransaction({ ...currentTransaction, individualSplits: { ...currentTransaction.individualSplits, [p.id]: e.target.value } })} />
+                                            <input className="input" style={{ width: '120px', padding: '0.4rem' }} type="number" placeholder="Share" value={currentTransaction.individualSplits[p.id] || ''} onFocus={() => setCalcTarget({ type: 'split', id: p.id })} onChange={(e) => setCurrentTransaction({ ...currentTransaction, individualSplits: { ...currentTransaction.individualSplits, [p.id]: e.target.value } })} />
                                         </div>
                                     ))}
                                 </div>
@@ -563,6 +576,28 @@ function TripDetail({ trip, onUpdateTrip, onBack }) {
                         </form>
                     </div>
                 </div>
+            )}
+
+            {showCalculator && (
+                <Calculator
+                    onApply={(val) => {
+                        if (calcTarget.type === 'amount') {
+                            setCurrentTransaction({ ...currentTransaction, amount: val });
+                        } else if (calcTarget.type === 'payment') {
+                            setCurrentTransaction({
+                                ...currentTransaction,
+                                payments: { ...currentTransaction.payments, [calcTarget.id]: val }
+                            });
+                        } else if (calcTarget.type === 'split') {
+                            setCurrentTransaction({
+                                ...currentTransaction,
+                                individualSplits: { ...currentTransaction.individualSplits, [calcTarget.id]: val }
+                            });
+                        }
+                        setShowCalculator(false);
+                    }}
+                    onClose={() => setShowCalculator(false)}
+                />
             )}
         </div>
     );
