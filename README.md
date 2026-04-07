@@ -38,7 +38,7 @@
 
 1. **Clone the repository**:
    ```bash
-   git clone https://github.com/YOUR_USERNAME/triExp.git
+   git clone https://github.com/Harsha-RVCEIAN/triExp.git
    cd triExp
    ```
 
@@ -69,6 +69,3 @@
 
 ---
 
-## 📄 License
-
-This project is open-source and available under the [MIT License](LICENSE).
